@@ -5,27 +5,48 @@ index 85bca92..9e59126 100644
 @@ -48,6 +48,7 @@ struct QuickExampleOptions
  {
      bool test = false;
-     uint32_t mtpThreads = 0;
+     uint32_t mtpThreads = 4;
 +    bool standalone = false;
      uint32_t stopMs = 0;
      uint32_t rngRun = 10;
      std::string configPath;
-@@ -959,6 +960,14 @@ bool HandleAttributeQuery(int argc, char* argv[])
+@@ -959,6 +960,35 @@ bool HandleAttributeQuery(int argc, char* argv[])
  QuickExampleOptions ParseOptions(int argc, char* argv[])
  {
      QuickExampleOptions options;
 +    // Preserve whitespace in the runner's path (CommandLine parses strings as tokens).
-+    if (argc == 3 && std::string(argv[1]) == "--standalone")
++    if (argc >= 3 && std::string(argv[1]) == "--standalone")
 +    {
 +        options.standalone = true;
 +        options.configPath = NormalizeCasePath(argv[2]);
++        // The host runner launches "--standalone <trace>". Extra arguments are
++        // rejected by the original argc == 3 check, so --mtp-threads would make
++        // "--standalone" an invalid option. Accept only --mtp-threads here and
++        // keep standalone flow-event output.
++        for (int i = 3; i < argc; ++i)
++        {
++            std::string arg(argv[i]);
++            const std::string prefix = "--mtp-threads=";
++            if (arg.rfind(prefix, 0) == 0)
++            {
++                options.mtpThreads = static_cast<uint32_t>(std::stoul(arg.substr(prefix.size())));
++                continue;
++            }
++            if (arg == "--mtp-threads" && i + 1 < argc)
++            {
++                options.mtpThreads = static_cast<uint32_t>(std::stoul(argv[++i]));
++                continue;
++            }
++            std::cerr << "unsupported standalone argument: " << arg << std::endl;
++            std::exit(1);
++        }
 +        UbTrafficGen::Get()->OpenFlowEvents(options.configPath + "/flow_events.csv");
 +        return options;
 +    }
      std::string casePathArg;
      std::string positionalCasePath;
      CommandLine cmd;
-@@ -1162,6 +1171,7 @@ PhaseTiming RunScenario(const QuickExampleOptions& options,
+@@ -1162,6 +1192,7 @@ PhaseTiming RunScenario(const QuickExampleOptions& options,
          Simulator::Stop(MilliSeconds(options.stopMs));
      }
      Simulator::Run();
@@ -33,7 +54,7 @@ index 85bca92..9e59126 100644
      timing.simulationEnd = std::chrono::high_resolution_clock::now();
  
      const std::string runtimeStorageSnapshotPath =
-@@ -1177,7 +1187,11 @@ PhaseTiming RunScenario(const QuickExampleOptions& options,
+@@ -1177,7 +1208,11 @@ PhaseTiming RunScenario(const QuickExampleOptions& options,
  
      UbUtils::Get()->PrintTimestamp("[run] Simulation finished.");
      timing.traceStart = std::chrono::high_resolution_clock::now();

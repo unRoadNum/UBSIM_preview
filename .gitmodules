@@ -3,7 +3,7 @@
 	url = https://github.com/gem5/gem5.git
 [submodule "sims/ns-3-ub"]
 	path = sims/ns-3-ub
-	url = https://gitcode.com/open-usim/ns-3-ub.git
+	url = https://github.com/unRoadNum/ns-3-ub-lab.git
 [submodule "sims/ramulator2"]
 	path = sims/ramulator2
 	url = https://github.com/CMU-SAFARI/ramulator2.git
